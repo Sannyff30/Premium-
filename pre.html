@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ℙ𝕣𝕖𝕞𝕚𝕦𝕞</title>
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <!-- Firebase SDK Compat -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.1/firebase-database-compat.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #121212;
+            --surface-color: #1F1F1F;
+            --primary-color: #01875F;
+            --text-primary: #FFFFFF;
+            --text-secondary: #AAAAAA;
+            --star-color: #FFC107;
+            --border-radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        /* Views */
+        .view { display: none; padding-bottom: 70px; }
+        .view.active { display: block; animation: fadeIn 0.3s ease; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        header {
+            background-color: var(--surface-color);
+            padding: 15px 20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        .header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 15px;
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--primary-color);
+            cursor: pointer;
+            user-select: none;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #header-logo-img {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            object-fit: cover;
+            display: none;
+        }
+
+        /* Admin Button on Header */
+        .admin-btn {
+            background-color: rgba(1, 135, 95, 0.2);
+            color: var(--primary-color);
+            border: 1px solid var(--primary-color);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: 0.2s ease;
+        }
+
+        .admin-btn:hover {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .search-bar {
+            width: 100%;
+            padding: 10px 15px;
+            border-radius: 20px;
+            border: none;
+            background-color: #2D2D2D;
+            color: white;
+            font-size: 14px;
+            outline: none;
+        }
+
+        /* App Grid */
+        .app-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+            gap: 15px;
+            padding: 15px;
+        }
+
+        .app-card {
+            background-color: var(--surface-color);
+            border-radius: var(--border-radius);
+            padding: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        .app-card:active { transform: scale(0.95); }
+
+        .app-icon {
+            width: 100%;
+            aspect-ratio: 1;
+            border-radius: 20%;
+            object-fit: cover;
+            margin-bottom: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+        }
+
+        .app-name { font-size: 13px; font-weight: 500; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .app-rating { font-size: 11px; color: var(--text-secondary); display: flex; align-items: center; justify-content: center; gap: 4px; }
+        .app-rating i { color: var(--star-color); font-size: 10px; }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            background-color: var(--surface-color);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
+            z-index: 100;
+        }
+
+        .nav-item {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+
+        .nav-item i { font-size: 20px; }
+        .nav-item.active { color: var(--primary-color); }
+
+        /* Details View */
+        .details-header { display: flex; gap: 15px; padding: 20px; align-items: center; background-color: var(--surface-color); }
+        .details-icon { width: 80px; height: 80px; border-radius: 20%; object-fit: cover; }
+        .details-info h2 { font-size: 20px; margin-bottom: 5px; }
+        .details-info p { color: var(--primary-color); font-size: 14px; font-weight: 500; }
+        
+        .download-btn {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            width: calc(100% - 40px);
+            margin: 0 20px 20px;
+            padding: 12px;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(1, 135, 95, 0.4);
+        }
+
+        .screenshots-container {
+            display: flex;
+            overflow-x: auto;
+            gap: 12px;
+            padding: 0 20px 20px;
+            scroll-snap-type: x mandatory;
+        }
+        
+        .screenshots-container::-webkit-scrollbar { display: none; }
+        .screenshot {
+            height: 250px;
+            border-radius: 8px;
+            scroll-snap-align: start;
+            object-fit: cover;
+        }
+
+        .description { padding: 0 20px 20px; font-size: 14px; line-height: 1.5; color: var(--text-secondary); }
+
+        /* Rating System */
+        .rate-section { padding: 20px; text-align: center; border-top: 1px solid #333; }
+        .rate-stars i { font-size: 30px; color: var(--text-secondary); cursor: pointer; margin: 0 5px; transition: color 0.2s; }
+        .rate-stars i.active, .rate-stars i:hover { color: var(--star-color); }
+
+        /* Admin & Forms */
+        .admin-container { padding: 20px; }
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-size: 14px; color: #ccc;}
+        .form-group input, .form-group textarea, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #444;
+            background-color: #2D2D2D;
+            color: white;
+        }
+        .btn { padding: 10px 15px; border-radius: 8px; border: none; font-weight: bold; cursor: pointer; color: white; width: 100%; }
+        .btn-primary { background-color: var(--primary-color); }
+        .btn-warning { background-color: #F5A623; color: black;}
+        .btn-danger { background-color: #e53935; margin-top: 10px;}
+        .btn-secondary { background-color: #555; margin-top: 10px; }
+        
+        .admin-section-title { margin-top: 30px; border-bottom: 1px solid #333; padding-bottom: 10px; margin-bottom: 15px; color: var(--primary-color);}
+        
+        .admin-app-list { margin-top: 20px; }
+        .admin-app-item { display: flex; justify-content: space-between; align-items: center; background: #2D2D2D; padding: 10px; margin-bottom: 10px; border-radius: 8px; }
+        .admin-app-actions button { padding: 5px 10px; border: none; border-radius: 5px; cursor: pointer; color: white; margin-left: 5px;}
+        .btn-edit { background-color: #1e88e5; }
+        .btn-del { background-color: #e53935; }
+
+        .back-btn { background: none; border: none; color: white; font-size: 20px; margin-right: 15px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <div id="app">
+        <!-- Main Header -->
+        <header id="main-header">
+            <div class="header-top">
+                <div class="logo" onclick="showHome()">
+                    <img id="header-logo-img" src="" alt="Logo">
+                    <i id="header-logo-icon" class="fa-brands fa-google-play"></i> 
+                    <span id="header-title">ℙ𝕣𝕖𝕞𝕚𝕦𝕞</span>
+                </div>
+                <!-- Admin Button -->
+                <button class="admin-btn" onclick="checkAdminState()">
+                    <i class="fas fa-user-shield"></i> Admin
+                </button>
+            </div>
+            <input type="text" class="search-bar" id="search-input" placeholder="Search apps & games..." oninput="handleSearch()">
+        </header>
+
+        <!-- Navigation Tabs -->
+        <nav class="bottom-nav" id="bottom-nav">
+            <button class="nav-item active" onclick="switchTab('Apps', this)"><i class="fas fa-th-large"></i>Apps</button>
+            <button class="nav-item" onclick="switchTab('Games', this)"><i class="fas fa-gamepad"></i>Games</button>
+            <button class="nav-item" onclick="switchTab('Top Apps', this)"><i class="fas fa-star"></i>Top</button>
+            <button class="nav-item" onclick="switchTab('Books', this)"><i class="fas fa-book"></i>Books</button>
+        </nav>
+
+        <main>
+            <!-- 1. Home / Grid View -->
+            <div id="home-view" class="view active">
+                <div class="app-grid" id="app-grid">
+                    <!-- Apps injected here -->
+                </div>
+            </div>
+
+            <!-- 2. App Details View -->
+            <div id="details-view" class="view">
+                <header>
+                    <div class="header-top" style="margin:0;">
+                        <button class="back-btn" onclick="showHome()"><i class="fas fa-arrow-left"></i></button>
+                        <div class="logo">Details</div>
+                        <div style="width: 20px;"></div>
+                    </div>
+                </header>
+                <div id="details-content">
+                    <!-- App details injected here -->
+                </div>
+            </div>
+
+            <!-- 3. Admin Login View -->
+            <div id="admin-login-view" class="view">
+                <header>
+                    <div class="header-top" style="margin:0;">
+                        <button class="back-btn" onclick="showHome()"><i class="fas fa-arrow-left"></i></button>
+                        <div class="logo">Admin Login</div>
+                    </div>
+                </header>
+                <div class="admin-container">
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="admin-email" placeholder="Admin Email">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="admin-pass" placeholder="Password">
+                    </div>
+                    <button class="btn btn-primary" onclick="loginAdmin()">Login</button>
+                    <p id="login-error" style="color: #e53935; margin-top: 10px; display: none;"></p>
+                </div>
+            </div>
+
+            <!-- 4. Admin Dashboard View -->
+            <div id="admin-dashboard-view" class="view">
+                <header>
+                    <div class="header-top" style="margin:0;">
+                        <button class="back-btn" onclick="showHome()"><i class="fas fa-arrow-left"></i></button>
+                        <div class="logo">Admin Dashboard</div>
+                        <button class="back-btn" onclick="logoutAdmin()" title="Logout"><i class="fas fa-sign-out-alt"></i></button>
+                    </div>
+                </header>
+                <div class="admin-container">
+                    
+                    <!-- SITE PROFILE SETTINGS -->
+                    <h3 class="admin-section-title">Site Profile & Logo Settings</h3>
+                    <div class="form-group"><label>Profile Logo URL (Leave blank for default icon)</label><input type="text" id="site-logo-url" placeholder="https://.../logo.png"></div>
+                    <div class="form-group"><label>Website Title</label><input type="text" id="site-title-input" placeholder="ℙ𝕣𝕖𝕞𝕚𝕦𝕞"></div>
+                    <button class="btn btn-warning" onclick="saveSiteProfile()">Update Profile</button>
+
+
+                    <!-- APP MANAGEMENT FORM -->
+                    <h3 class="admin-section-title" id="form-title">Add New App</h3>
+                    <input type="hidden" id="edit-app-id">
+                    <div class="form-group"><label>App Name</label><input type="text" id="app-name"></div>
+                    <div class="form-group"><label>Category</label>
+                        <select id="app-category">
+                            <option value="Apps">Apps</option>
+                            <option value="Games">Games</option>
+                            <option value="Books">Books</option>
+                        </select>
+                    </div>
+                    <div class="form-group"><label>App Icon URL</label><input type="text" id="app-icon"></div>
+                    <div class="form-group"><label>Download APK Link</label><input type="text" id="app-link"></div>
+                    <div class="form-group"><label>Screenshot 1 URL</label><input type="text" id="app-ss1"></div>
+                    <div class="form-group"><label>Screenshot 2 URL</label><input type="text" id="app-ss2"></div>
+                    <div class="form-group"><label>Screenshot 3 URL</label><input type="text" id="app-ss3"></div>
+                    <div class="form-group"><label>Description</label><textarea id="app-desc" rows="3"></textarea></div>
+                    
+                    <button class="btn btn-primary" onclick="saveApp()" id="save-btn">Save App</button>
+                    <button class="btn btn-secondary" onclick="resetForm()" style="display:none;" id="cancel-btn">Cancel Edit</button>
+
+                    <!-- APPS LIST -->
+                    <h3 class="admin-section-title">Manage Existing Apps</h3>
+                    <div class="admin-app-list" id="admin-app-list">
+                        <!-- Admin apps injected here -->
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <script>
+        // --- 1. FIREBASE CONFIGURATION ---
+        const firebaseConfig = {
+            apiKey: "AIzaSyACmZKK3MHSt3V_b8km36rFhrYt1SkT85U",
+            authDomain: "website-928bc.firebaseapp.com",
+            projectId: "website-928bc",
+            storageBucket: "website-928bc.firebasestorage.app",
+            messagingSenderId: "827856890186",
+            appId: "1:827856890186:web:1916c36e828c7a67cb79b3",
+            measurementId: "G-EGBP94S4D7"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const auth = firebase.auth();
+
+        // --- 2. GLOBAL STATE ---
+        let appsData =[];
+        let currentTab = 'Apps';
+        let searchQuery = '';
+        let currentOpenAppId = null;
+
+        // --- 3. FETCH SITE PROFILE & APPS DATA ---
+        
+        // Fetch Site Profile/Logo
+        db.ref('settings/profile').on('value', (snapshot) => {
+            const data = snapshot.val();
+            const titleEl = document.getElementById('header-title');
+            const imgEl = document.getElementById('header-logo-img');
+            const iconEl = document.getElementById('header-logo-icon');
+            
+            if(data) {
+                // Update UI Header
+                titleEl.innerText = data.siteTitle || "ℙ𝕣𝕖𝕞𝕚𝕦𝕞";
+                if(data.logoUrl && data.logoUrl.trim() !== "") {
+                    imgEl.src = data.logoUrl;
+                    imgEl.style.display = 'block';
+                    iconEl.style.display = 'none';
+                } else {
+                    imgEl.style.display = 'none';
+                    iconEl.style.display = 'block';
+                }
+                
+                // Update Admin Inputs
+                document.getElementById('site-title-input').value = data.siteTitle || "";
+                document.getElementById('site-logo-url').value = data.logoUrl || "";
+                document.title = data.siteTitle || "ℙ𝕣𝕖𝕞𝕚𝕦𝕞";
+            }
+        });
+
+        // Fetch Apps
+        db.ref('apps').on('value', (snapshot) => {
+            appsData =[];
+            snapshot.forEach((child) => {
+                appsData.push({ id: child.key, ...child.val() });
+            });
+            renderHome();
+            if(document.getElementById('admin-dashboard-view').classList.contains('active')){
+                renderAdminList();
+            }
+        });
+
+        // --- 4. RENDER HOME GRID ---
+        function renderHome() {
+            const grid = document.getElementById('app-grid');
+            grid.innerHTML = '';
+
+            let filteredApps = appsData.filter(app => {
+                const matchesSearch = app.name.toLowerCase().includes(searchQuery.toLowerCase());
+                const matchesTab = (currentTab === 'Top Apps') ? true : app.category === currentTab;
+                return matchesSearch && matchesTab;
+            });
+
+            if (currentTab === 'Top Apps') {
+                filteredApps.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+            }
+
+            if(filteredApps.length === 0) {
+                grid.innerHTML = '<p style="grid-column: 1/-1; text-align:center; color:#aaa; margin-top:20px;">No apps found.</p>';
+                return;
+            }
+
+            filteredApps.forEach(app => {
+                const rating = app.rating ? parseFloat(app.rating).toFixed(1) : "0.0";
+                const card = document.createElement('div');
+                card.className = 'app-card';
+                card.onclick = () => openAppDetails(app.id);
+                card.innerHTML = `
+                    <img src="${app.icon}" class="app-icon" alt="${app.name}" onerror="this.src='https://via.placeholder.com/150?text=Icon'">
+                    <div class="app-name">${app.name}</div>
+                    <div class="app-rating">${rating} <i class="fas fa-star"></i></div>
+                `;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- 5. NAVIGATION ---
+        function switchTab(tabName, btnElement) {
+            currentTab = tabName;
+            document.querySelectorAll('.nav-item').forEach(btn => btn.classList.remove('active'));
+            if(btnElement) btnElement.classList.add('active');
+            renderHome();
+            showView('home-view');
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('search-input').value;
+            renderHome();
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            
+            // Toggle Main header visibility
+            const mainHeader = document.getElementById('main-header');
+            const bottomNav = document.getElementById('bottom-nav');
+            
+            if(viewId === 'home-view') {
+                mainHeader.style.display = 'block';
+                bottomNav.style.display = 'flex';
+            } else {
+                mainHeader.style.display = 'none';
+                if(viewId === 'admin-login-view' || viewId === 'admin-dashboard-view') {
+                    bottomNav.style.display = 'none';
+                }
+            }
+        }
+
+        function showHome() {
+            showView('home-view');
+        }
+
+        // --- 6. APP DETAILS & DOWNLOAD ---
+        function openAppDetails(appId) {
+            currentOpenAppId = appId;
+            const app = appsData.find(a => a.id === appId);
+            if(!app) return;
+
+            const rating = app.rating ? parseFloat(app.rating).toFixed(1) : "0.0";
+            let screenshotsHTML = '';
+            
+            if(app.screenshots && Array.isArray(app.screenshots)) {
+                app.screenshots.forEach(ss => {
+                    if(ss) screenshotsHTML += `<img src="${ss}" class="screenshot" onerror="this.style.display='none'">`;
+                });
+            }
+
+            const detailsHTML = `
+                <div class="details-header">
+                    <img src="${app.icon}" class="details-icon" onerror="this.src='https://via.placeholder.com/150?text=Icon'">
+                    <div class="details-info">
+                        <h2>${app.name}</h2>
+                        <p>${app.category}</p>
+                        <div class="app-rating" style="justify-content: flex-start; margin-top:5px; font-size:14px;">
+                            ${rating} <i class="fas fa-star" style="font-size:12px;"></i> 
+                            <span style="color:#aaa; font-size:12px;">(${app.ratingCount || 0} reviews)</span>
+                        </div>
+                    </div>
+                </div>
+                <button class="download-btn" onclick="downloadApp('${app.link}')">Install / Download</button>
+                <div class="screenshots-container">${screenshotsHTML}</div>
+                <div class="description">
+                    <h3 style="color:white; margin-bottom:10px;">About this app</h3>
+                    ${app.description.replace(/\n/g, '<br>')}
+                </div>
+                <div class="rate-section">
+                    <h3 style="color:white; margin-bottom:10px;">Rate this app</h3>
+                    <div class="rate-stars" id="star-container">
+                        <i class="fas fa-star" onclick="rateApp(1)"></i>
+                        <i class="fas fa-star" onclick="rateApp(2)"></i>
+                        <i class="fas fa-star" onclick="rateApp(3)"></i>
+                        <i class="fas fa-star" onclick="rateApp(4)"></i>
+                        <i class="fas fa-star" onclick="rateApp(5)"></i>
+                    </div>
+                    <p id="rate-msg" style="color:var(--primary-color); font-size:12px; margin-top:10px; display:none;">Thanks for rating!</p>
+                </div>
+            `;
+            document.getElementById('details-content').innerHTML = detailsHTML;
+            showView('details-view');
+            window.scrollTo(0,0);
+        }
+
+        function downloadApp(link) {
+            if(!link || link.trim() === '') {
+                alert("Download link not available.");
+                return;
+            }
+            window.open(link, '_blank');
+        }
+
+        // --- 7. RATING SYSTEM ---
+        function rateApp(stars) {
+            const app = appsData.find(a => a.id === currentOpenAppId);
+            if(!app) return;
+
+            const starsUI = document.getElementById('star-container').children;
+            for(let i=0; i<5; i++) {
+                if(i < stars) starsUI[i].classList.add('active');
+                else starsUI[i].classList.remove('active');
+            }
+
+            // Calculate new rating
+            let currentRating = app.rating || 0;
+            let currentCount = app.ratingCount || 0;
+
+            let newCount = currentCount + 1;
+            let newRating = ((currentRating * currentCount) + stars) / newCount;
+
+            db.ref(`apps/${currentOpenAppId}`).update({
+                rating: newRating,
+                ratingCount: newCount
+            }).then(() => {
+                const msg = document.getElementById('rate-msg');
+                msg.style.display = 'block';
+                setTimeout(() => msg.style.display = 'none', 3000);
+            });
+        }
+
+        // --- 8. ADMIN AUTH LOGIC ---
+        function checkAdminState() {
+            auth.onAuthStateChanged(user => {
+                if(user) {
+                    showView('admin-dashboard-view');
+                    renderAdminList();
+                } else {
+                    showView('admin-login-view');
+                }
+            });
+        }
+
+        function loginAdmin() {
+            const email = document.getElementById('admin-email').value;
+            const pass = document.getElementById('admin-pass').value;
+            const err = document.getElementById('login-error');
+            
+            auth.signInWithEmailAndPassword(email, pass)
+                .then(() => {
+                    err.style.display = 'none';
+                    document.getElementById('admin-email').value = '';
+                    document.getElementById('admin-pass').value = '';
+                    showView('admin-dashboard-view');
+                    renderAdminList();
+                })
+                .catch(error => {
+                    err.innerText = error.message;
+                    err.style.display = 'block';
+                });
+        }
+
+        function logoutAdmin() {
+            auth.signOut().then(() => showHome());
+        }
+
+        // --- 9. ADMIN CRUD OPERATIONS ---
+        
+        // Save Website Profile
+        function saveSiteProfile() {
+            const logoUrl = document.getElementById('site-logo-url').value;
+            const siteTitle = document.getElementById('site-title-input').value || "ℙ𝕣𝕖𝕞𝕚𝕦𝕞";
+
+            db.ref('settings/profile').set({
+                logoUrl: logoUrl,
+                siteTitle: siteTitle
+            }).then(() => {
+                alert("Profile Updated Successfully!");
+            }).catch(error => {
+                alert("Error updating profile: " + error.message);
+            });
+        }
+
+        // Save / Update Apps
+        function saveApp() {
+            const id = document.getElementById('edit-app-id').value;
+            const name = document.getElementById('app-name').value;
+            const category = document.getElementById('app-category').value;
+            const icon = document.getElementById('app-icon').value;
+            const link = document.getElementById('app-link').value;
+            const ss1 = document.getElementById('app-ss1').value;
+            const ss2 = document.getElementById('app-ss2').value;
+            const ss3 = document.getElementById('app-ss3').value;
+            const desc = document.getElementById('app-desc').value;
+
+            if(!name || !icon || !link || !category) {
+                alert("Please fill Name, Category, Icon, and Link.");
+                return;
+            }
+
+            const appObj = {
+                name, category, icon, link, description: desc,
+                screenshots:[ss1, ss2, ss3]
+            };
+
+            if(id) {
+                // Update
+                db.ref(`apps/${id}`).update(appObj).then(() => {
+                    alert("App updated!");
+                    resetForm();
+                });
+            } else {
+                // Create
+                appObj.rating = 0;
+                appObj.ratingCount = 0;
+                db.ref('apps').push(appObj).then(() => {
+                    alert("New app added!");
+                    resetForm();
+                });
+            }
+        }
+
+        // Show Apps in Admin List
+        function renderAdminList() {
+            const list = document.getElementById('admin-app-list');
+            list.innerHTML = '';
+            appsData.forEach(app => {
+                const item = document.createElement('div');
+                item.className = 'admin-app-item';
+                item.innerHTML = `
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <img src="${app.icon}" style="width:40px; height:40px; border-radius:8px; object-fit:cover;">
+                        <span>${app.name}</span>
+                    </div>
+                    <div class="admin-app-actions">
+                        <button class="btn-edit" onclick="editApp('${app.id}')"><i class="fas fa-edit"></i></button>
+                        <button class="btn-del" onclick="deleteApp('${app.id}')"><i class="fas fa-trash"></i></button>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function editApp(id) {
+            const app = appsData.find(a => a.id === id);
+            if(!app) return;
+
+            document.getElementById('form-title').innerText = "Edit App";
+            document.getElementById('edit-app-id').value = app.id;
+            document.getElementById('app-name').value = app.name;
+            document.getElementById('app-category').value = app.category || 'Apps';
+            document.getElementById('app-icon').value = app.icon;
+            document.getElementById('app-link').value = app.link;
+            document.getElementById('app-ss1').value = app.screenshots?.[0] || '';
+            document.getElementById('app-ss2').value = app.screenshots?.[1] || '';
+            document.getElementById('app-ss3').value = app.screenshots?.[2] || '';
+            document.getElementById('app-desc').value = app.description || '';
+
+            document.getElementById('save-btn').innerText = "Update App";
+            document.getElementById('cancel-btn').style.display = 'block';
+            
+            // Scroll to the App Add/Edit form
+            document.getElementById('form-title').scrollIntoView({behavior: "smooth"});
+        }
+
+        function deleteApp(id) {
+            if(confirm("Are you sure you want to delete this app?")) {
+                db.ref(`apps/${id}`).remove().then(() => alert("App deleted."));
+            }
+        }
+
+        function resetForm() {
+            document.getElementById('form-title').innerText = "Add New App";
+            document.getElementById('edit-app-id').value = '';
+            document.getElementById('app-name').value = '';
+            document.getElementById('app-icon').value = '';
+            document.getElementById('app-link').value = '';
+            document.getElementById('app-ss1').value = '';
+            document.getElementById('app-ss2').value = '';
+            document.getElementById('app-ss3').value = '';
+            document.getElementById('app-desc').value = '';
+            document.getElementById('app-category').value = 'Apps';
+            
+            document.getElementById('save-btn').innerText = "Save App";
+            document.getElementById('cancel-btn').style.display = 'none';
+        }
+
+    </script>
+</body>
+</html>
